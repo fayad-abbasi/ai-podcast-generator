@@ -20,6 +20,16 @@
     <itunes:type>episodic</itunes:type>
     <!-- Episodes inserted here by publish.py -->
     <item>
+      <title>Substack PM Weekly — December 9, 2026</title>
+      <description>Substack PM Weekly episode for the week ending 2026-12-09.</description>
+      <enclosure url="https://fayad-abbasi.github.io/ai-podcast-generator/site/substack/episodes/episode_2026-12-09.mp3" length="21775148" type="audio/mpeg"/>
+      <guid isPermaLink="false">substack_2026-12-09</guid>
+      <pubDate>Wed, 09 Dec 2026 14:09:03 GMT</pubDate>
+      <itunes:duration>00:22:40</itunes:duration>
+      <itunes:summary>Substack PM Weekly episode for the week ending 2026-12-09.</itunes:summary>
+      <itunes:episodeType>full</itunes:episodeType>
+    </item>
+    <item>
       <title>Substack PM Weekly — December 4, 2026</title>
       <description>Substack PM Weekly episode for the week ending 2026-12-04.</description>
       <enclosure url="https://fayad-abbasi.github.io/ai-podcast-generator/site/substack/episodes/episode_2026-12-04.mp3" length="13214252" type="audio/mpeg"/>
