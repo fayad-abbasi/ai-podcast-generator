@@ -91,7 +91,7 @@ def main() -> None:
         "GMAIL_OAUTH_REFRESH_TOKEN": creds.refresh_token,
     })
     if failed:
-        print(f"\nFailed: {', '.join(failed)}. Fix gh auth and re-run.", file=sys.stderr)
+        print("\nSome secrets were not set (errors above). Fix gh auth and re-run.", file=sys.stderr)
         sys.exit(1)
     print("\nAll three secrets set. Now delete the local file:\n    rm client_secret.json")
 
