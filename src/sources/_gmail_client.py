@@ -3,6 +3,7 @@ import logging
 import os
 from typing import Iterator
 
+from google.auth.exceptions import RefreshError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
@@ -34,7 +35,16 @@ def _build_credentials() -> Credentials:
         client_secret=client_secret,
         scopes=GMAIL_SCOPES,
     )
-    creds.refresh(Request())
+    try:
+        creds.refresh(Request())
+    except RefreshError as e:
+        if "invalid_grant" not in str(e):
+            raise
+        raise GmailAuthError(
+            "Gmail refresh token expired or revoked (invalid_grant). "
+            "Re-run scripts/gmail_oauth_bootstrap.py and update the "
+            "GMAIL_OAUTH_REFRESH_TOKEN repository secret."
+        ) from e
     return creds
 
 

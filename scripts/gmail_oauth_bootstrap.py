@@ -5,8 +5,8 @@ in the same directory:
 
     python scripts/gmail_oauth_bootstrap.py
 
-The script prints three values to stdout. Copy each into a GitHub repository
-secret:
+The script writes three GitHub repository secrets with `gh secret set`
+(stdin, never printed), so `gh` must be logged in with access to this repo:
   - GMAIL_OAUTH_CLIENT_ID
   - GMAIL_OAUTH_CLIENT_SECRET
   - GMAIL_OAUTH_REFRESH_TOKEN
@@ -17,11 +17,12 @@ the same client_id + client_secret values, and is gitignored anyway):
     rm client_secret.json
 
 Re-run this script if the refresh token ever stops working — Google revokes
-refresh tokens that go unused for 6+ months, or if the OAuth consent screen
-flips back to Testing mode.
+refresh tokens on a Google password change, after 6+ months unused, or if the
+OAuth consent screen flips back to Testing mode.
 """
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -29,6 +30,23 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 
 SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"]
 CLIENT_SECRET_PATH = Path(__file__).resolve().parent.parent / "client_secret.json"
+REPO = "fayad-abbasi/ai-podcast-generator"
+
+
+def set_github_secrets(values: dict[str, str], repo: str = REPO) -> list[str]:
+    """Write each secret via `gh secret set`, value on stdin. Returns names that failed."""
+    failed = []
+    for name, value in values.items():
+        result = subprocess.run(
+            ["gh", "secret", "set", name, "-R", repo],
+            input=value, text=True, capture_output=True,
+        )
+        if result.returncode != 0:
+            failed.append(name)
+            print(f"ERROR setting {name}: {result.stderr.strip()}", file=sys.stderr)
+        else:
+            print(f"Set {name}")
+    return failed
 
 
 def main() -> None:
@@ -67,18 +85,15 @@ def main() -> None:
         )
         sys.exit(1)
 
-    print("\n" + "=" * 70)
-    print("SUCCESS — set these three GitHub repository secrets")
-    print("=" * 70)
-    print(f"\nGMAIL_OAUTH_CLIENT_ID:\n{client_id}\n")
-    print("GMAIL_OAUTH_CLIENT_SECRET:\n[REDACTED - do not print secrets]\n")
-    print("GMAIL_OAUTH_REFRESH_TOKEN:\n[REDACTED - do not print secrets]\n")
-    print("Use `client_secret.json` for GMAIL_OAUTH_CLIENT_SECRET.")
-    print("Capture/store GMAIL_OAUTH_REFRESH_TOKEN via a secure channel only.")
-    print("=" * 70)
-    print("After adding all three to GH secrets, delete the local file:")
-    print("    rm client_secret.json")
-    print("=" * 70)
+    failed = set_github_secrets({
+        "GMAIL_OAUTH_CLIENT_ID": client_id,
+        "GMAIL_OAUTH_CLIENT_SECRET": client_secret,
+        "GMAIL_OAUTH_REFRESH_TOKEN": creds.refresh_token,
+    })
+    if failed:
+        print("\nSome secrets were not set (errors above). Fix gh auth and re-run.", file=sys.stderr)
+        sys.exit(1)
+    print("\nAll three secrets set. Now delete the local file:\n    rm client_secret.json")
 
 
 if __name__ == "__main__":

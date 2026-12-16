@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   generate:
@@ -109,6 +110,17 @@ jobs:
       - name: Clean up credentials
         if: always()
         run: rm -f /tmp/gcloud-tts.json
+
+      # ── Failure issue (Gmail-independent) ──────────
+      - name: Open GitHub issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/alert_issue.sh "Workflow failed: ${{ github.workflow }}" \
+            "Scheduled run failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          The failure report (if one was written) is attached to the run as an artifact. If the log shows \`GmailAuthError\` or \`invalid_grant\`, re-run \`scripts/gmail_oauth_bootstrap.py\` and update \`GMAIL_OAUTH_REFRESH_TOKEN\`. Close this issue once a run passes."
 
       # ── Failure alert ──────────────────────────────
       - name: Slack alert on failure

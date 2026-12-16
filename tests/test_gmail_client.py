@@ -125,3 +125,46 @@ class TestBuildCredentials:
     def test_raises_when_env_missing(self):
         with pytest.raises(_gmail_client.GmailAuthError):
             _gmail_client._build_credentials()
+
+
+class TestBuildCredentials:
+    """A revoked or expired refresh token must fail with a message that says how to fix it."""
+
+    ENV = {
+        "GMAIL_OAUTH_CLIENT_ID": "cid",
+        "GMAIL_OAUTH_CLIENT_SECRET": "csecret",
+        "GMAIL_OAUTH_REFRESH_TOKEN": "rtoken",
+    }
+
+    def test_invalid_grant_raises_actionable_auth_error(self, monkeypatch):
+        from google.auth.exceptions import RefreshError
+
+        for k, v in self.ENV.items():
+            monkeypatch.setenv(k, v)
+        err = RefreshError(
+            "invalid_grant: Token has been expired or revoked.",
+            {"error": "invalid_grant", "error_description": "Token has been expired or revoked."},
+        )
+        with patch.object(_gmail_client.Credentials, "refresh", side_effect=err):
+            with pytest.raises(_gmail_client.GmailAuthError) as info:
+                _gmail_client._build_credentials()
+        msg = str(info.value)
+        assert "expired or revoked" in msg
+        assert "gmail_oauth_bootstrap.py" in msg
+        assert "GMAIL_OAUTH_REFRESH_TOKEN" in msg
+        assert isinstance(info.value.__cause__, RefreshError)
+
+    def test_other_refresh_errors_are_not_relabelled(self, monkeypatch):
+        from google.auth.exceptions import RefreshError
+
+        for k, v in self.ENV.items():
+            monkeypatch.setenv(k, v)
+        with patch.object(_gmail_client.Credentials, "refresh", side_effect=RefreshError("temporarily_unavailable")):
+            with pytest.raises(RefreshError):
+                _gmail_client._build_credentials()
+
+    def test_missing_env_raises_auth_error(self, monkeypatch):
+        for k in self.ENV:
+            monkeypatch.delenv(k, raising=False)
+        with pytest.raises(_gmail_client.GmailAuthError, match="Missing Gmail OAuth env vars"):
+            _gmail_client._build_credentials()
